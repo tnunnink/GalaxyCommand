@@ -5,7 +5,7 @@
     Description = 'PowerShell commands for AVEVA System Platform Galaxy CSV files.'
     PowerShellVersion = '5.1'
     FunctionsToExport = @()
-    CmdletsToExport = @('Import-AvevaCsv', 'Export-AvevaCsv')
+    CmdletsToExport = @('Import-GalaxyCsv', 'Export-GalaxyCsv')
     VariablesToExport = @()
     AliasesToExport = @()
 }

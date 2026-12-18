@@ -3,8 +3,8 @@ using System.Management.Automation;
 
 namespace GalaxyCommands;
 
-[Cmdlet(VerbsData.Export, "AvevaCsv")]
-public sealed class ExportAvevaCsvCommand : PSCmdlet
+[Cmdlet(VerbsData.Export, "GalaxyCsv")]
+public sealed class ExportGalaxyCsvCommand : PSCmdlet
 {
     [Parameter(Mandatory = true, ValueFromPipeline = true)]
     public PSObject InputObject { get; set; } = null!;
@@ -15,6 +15,6 @@ public sealed class ExportAvevaCsvCommand : PSCmdlet
 
     protected override void BeginProcessing()
     {
-        throw new NotImplementedException("Export-AvevaCsv is not implemented yet.");
+        throw new NotImplementedException("Export-GalaxyCsv is not implemented yet.");
     }
 }

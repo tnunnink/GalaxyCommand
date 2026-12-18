@@ -3,8 +3,8 @@ using System.Management.Automation;
 
 namespace GalaxyCommands;
 
-[Cmdlet(VerbsData.Import, "AvevaCsv")]
-public sealed class ImportAvevaCsvCommand : PSCmdlet
+[Cmdlet(VerbsData.Import, "GalaxyCsv")]
+public sealed class ImportGalaxyCsvCommand : PSCmdlet
 {
     [Parameter(Mandatory = true, Position = 0)]
     [ValidateNotNullOrEmpty]
@@ -12,6 +12,6 @@ public sealed class ImportAvevaCsvCommand : PSCmdlet
 
     protected override void ProcessRecord()
     {
-        throw new NotImplementedException("Import-AvevaCsv is not implemented yet.");
+        throw new NotImplementedException("Import-GalaxyCsv is not implemented yet.");
     }
 }

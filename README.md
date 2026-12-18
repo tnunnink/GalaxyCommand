@@ -6,8 +6,8 @@ compatibility with Windows PowerShell 5.1 and PowerShell 7.
 
 ## Status
 
-This is an initial scaffold, not a working CSV implementation. `Import-AvevaCsv` and
-`Export-AvevaCsv` deliberately throw a not-implemented error; they do not read or write files.
+This is an initial scaffold, not a working CSV implementation. `Import-GalaxyCsv` and
+`Export-GalaxyCsv` deliberately throw a not-implemented error; they do not read or write files.
 The object representation and changed-only export behavior have not been defined yet.
 
 ## Build and load the module
@@ -18,8 +18,8 @@ Import-Module ./bin/Release/netstandard2.0/GalaxyCommands.psd1
 Get-Command -Module GalaxyCommands
 ```
 
-The planned commands are `Import-AvevaCsv -LiteralPath <file>` and
-`Export-AvevaCsv -LiteralPath <file>`, with export accepting objects from the pipeline.
+The planned commands are `Import-GalaxyCsv -LiteralPath <file>` and
+`Export-GalaxyCsv -LiteralPath <file>`, with export accepting objects from the pipeline.
 Their parameters and behavior may change as the implementation develops.
 
 ## Check the scaffold

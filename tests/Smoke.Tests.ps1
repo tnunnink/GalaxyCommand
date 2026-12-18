@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 Test-ModuleManifest -Path $ManifestPath | Out-Null
 Import-Module $ManifestPath -Force
 
-foreach ($name in @('Import-AvevaCsv', 'Export-AvevaCsv')) {
+foreach ($name in @('Import-GalaxyCsv', 'Export-GalaxyCsv')) {
     if (-not (Get-Command -Name $name -Module GalaxyCommands -ErrorAction SilentlyContinue)) {
         throw "Missing exported command: $name"
     }
@@ -15,22 +15,22 @@ foreach ($name in @('Import-AvevaCsv', 'Export-AvevaCsv')) {
 
 $outputPath = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString() + '.csv')
 try {
-    Import-AvevaCsv -LiteralPath 'input.csv'
-    throw 'Import-AvevaCsv unexpectedly succeeded.'
+    Import-GalaxyCsv -LiteralPath 'input.csv'
+    throw 'Import-GalaxyCsv unexpectedly succeeded.'
 }
 catch [System.NotImplementedException] {
-    if ($_.Exception.Message -ne 'Import-AvevaCsv is not implemented yet.') { throw }
+    if ($_.Exception.Message -ne 'Import-GalaxyCsv is not implemented yet.') { throw }
 }
 
 try {
-    [pscustomobject]@{ TagName = 'P_101' } | Export-AvevaCsv -LiteralPath $outputPath
-    throw 'Export-AvevaCsv unexpectedly succeeded.'
+    [pscustomobject]@{ TagName = 'P_101' } | Export-GalaxyCsv -LiteralPath $outputPath
+    throw 'Export-GalaxyCsv unexpectedly succeeded.'
 }
 catch [System.NotImplementedException] {
-    if ($_.Exception.Message -ne 'Export-AvevaCsv is not implemented yet.') { throw }
+    if ($_.Exception.Message -ne 'Export-GalaxyCsv is not implemented yet.') { throw }
 }
 
 if (Test-Path -LiteralPath $outputPath) {
-    throw 'Export-AvevaCsv unexpectedly created a file.'
+    throw 'Export-GalaxyCsv unexpectedly created a file.'
 }
 Write-Host 'Scaffold smoke tests passed.'
