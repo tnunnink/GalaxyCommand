@@ -1,9 +1,13 @@
 using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Management.Automation;
 using System.Linq;
 using System.IO;
 using System.Text.RegularExpressions;
 using CsvHelper;
+using JetBrains.Annotations;
+using Microsoft.PowerShell.Commands;
 
 namespace GalaxyCommand.Commands;
 
@@ -20,19 +24,41 @@ namespace GalaxyCommand.Commands;
 /// Thrown when the input file does not contain a template section, when a row has an invalid
 /// field count, or when a required tag value is missing.
 /// </exception>
-[Cmdlet(VerbsData.Import, "GalaxyCsv")]
+[Cmdlet(VerbsData.Import, "GalaxyCsv", DefaultParameterSetName = PathParameterSet)]
+[PublicAPI]
 public sealed class ImportGalaxyCsvCommand : PSCmdlet
 {
+    private const string PathParameterSet = "Path";
+    private const string LiteralPathParameterSet = "LiteralPath";
+
     /// <summary>
-    /// Gets or sets the path to the Galaxy-formatted CSV file to import.
+    /// Gets or sets the path to one or more Galaxy-formatted CSV files to import.
     /// </summary>
     /// <remarks>
-    /// Accepts a PowerShell path and resolves it before opening the file for reading.
+    /// Accepts provider-qualified PowerShell paths and supports values supplied from the pipeline or by property name.
     /// </remarks>
-    [Parameter(Mandatory = true, Position = 0)]
+    [Parameter(
+        Position = 0,
+        ParameterSetName = PathParameterSet,
+        Mandatory = true,
+        ValueFromPipeline = true,
+        ValueFromPipelineByPropertyName = true)]
     [ValidateNotNullOrEmpty]
-    [Alias("LiteralPath")]
-    public string Path { get; set; } = string.Empty;
+    public string[] Path { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the literal path to one or more Galaxy-formatted CSV files to import.
+    /// </summary>
+    /// <remarks>
+    /// Accepts exact PowerShell paths without wildcard expansion and supports values supplied from the pipeline or by property name.
+    /// </remarks>
+    [Parameter(
+        ParameterSetName = LiteralPathParameterSet,
+        Mandatory = true,
+        ValueFromPipelineByPropertyName = true)]
+    [Alias("PSPath", "LP")]
+    [ValidateNotNullOrEmpty]
+    public string[] LiteralPath { get; set; } = [];
 
     /// <summary>
     /// Processes the specified Galaxy CSV file and writes each parsed template data row to the PowerShell pipeline.
@@ -47,7 +73,22 @@ public sealed class ImportGalaxyCsvCommand : PSCmdlet
     /// </exception>
     protected override void ProcessRecord()
     {
-        using var reader = File.OpenText(SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path));
+        var resolvedPaths = ResolveInputPaths();
+
+        foreach (var filePath in resolvedPaths)
+        {
+            ProcessFile(filePath);
+        }
+    }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="filePath"></param>
+    /// <exception cref="InvalidDataException"></exception>
+    private void ProcessFile(string filePath)
+    {
+        using var reader = File.OpenText(filePath);
         using var csv = CsvReader.Create(reader, new CsvReaderOptions
         {
             Mode = CsvMode.Rfc4180,
@@ -141,5 +182,99 @@ public sealed class ImportGalaxyCsvCommand : PSCmdlet
         for (var i = 0; i < names.Length; i++)
             row.Properties.Add(new PSNoteProperty(names[i], fields[i]));
         return row;
+    }
+
+    /// <summary>
+    /// Resolves the command input paths to file system paths according to the active parameter set.
+    /// </summary>
+    /// <remarks>
+    /// Uses literal path resolution for the literal path parameter set and wildcard-aware provider path resolution otherwise.
+    /// Validates that each resolved path belongs to the file system provider and refers to an existing file before returning it.
+    /// Non-empty input values that fail resolution or validation are reported as path-related errors.
+    /// </remarks>
+    /// <return>
+    /// A sequence of resolved file system paths for the supplied command input.
+    /// </return>
+    private IEnumerable<string> ResolveInputPaths()
+    {
+        var paths = new List<string>();
+        var inputList = ParameterSetName == LiteralPathParameterSet ? LiteralPath : Path;
+        var isLiteral = ParameterSetName == LiteralPathParameterSet;
+
+        foreach (var path in inputList)
+        {
+            if (string.IsNullOrWhiteSpace(path)) continue;
+
+            try
+            {
+                var resolved = isLiteral
+                    ? [SessionState.Path.GetUnresolvedProviderPathFromPSPath(path, out var provider, out _)]
+                    : SessionState.Path.GetResolvedProviderPathFromPSPath(path, out provider);
+
+                EnsureFileSystemProvider(provider);
+                EnsureFilesExist(resolved);
+                paths.AddRange(resolved);
+            }
+            catch (PipelineStoppedException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                WriteError(new ErrorRecord(ex, "Failed to resolve path", ErrorCategory.ObjectNotFound, path));
+            }
+        }
+
+        return paths;
+    }
+
+    /// <summary>
+    /// Verifies that the specified PowerShell provider is the file system provider.
+    /// </summary>
+    /// <remarks>
+    /// Terminates the command when the resolved path belongs to a non-file-system provider, because Galaxy CSV import
+    /// requires paths that can be accessed through the local file system.
+    /// </remarks>
+    /// <param name="provider">
+    /// The provider associated with the resolved PowerShell path.
+    /// </param>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown as a terminating error when the provider is not the file system provider.
+    /// </exception>
+    private void EnsureFileSystemProvider(ProviderInfo provider)
+    {
+        if (provider.ImplementingType != typeof(FileSystemProvider))
+        {
+            ThrowTerminatingError(new ErrorRecord(
+                new InvalidOperationException(
+                    $"Cannot import from provider '{provider.Name}'. Only FileSystem paths are supported."),
+                "InvalidProvider",
+                ErrorCategory.InvalidArgument,
+                provider));
+        }
+    }
+
+    /// <summary>
+    /// Verifies that each specified file path exists before processing continues.
+    /// </summary>
+    /// <param name="paths">
+    /// The file paths to validate.
+    /// </param>
+    /// <remarks>
+    /// Writes a terminating PowerShell error when any path does not refer to an existing file.
+    /// </remarks>
+    private void EnsureFilesExist(Collection<string> paths)
+    {
+        foreach (var path in paths)
+        {
+            if (!File.Exists(path))
+            {
+                ThrowTerminatingError(new ErrorRecord(
+                    new FileNotFoundException($"Cannot find path '{path}' because it does not exist.", path),
+                    "PathNotFound",
+                    ErrorCategory.ObjectNotFound,
+                    path));
+            }
+        }
     }
 }

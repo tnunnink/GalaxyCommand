@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using CsvHelper;
 using GalaxyCommand.Extensions;
+using JetBrains.Annotations;
 using Microsoft.PowerShell.Commands;
 
 namespace GalaxyCommand.Commands;
@@ -17,9 +18,13 @@ namespace GalaxyCommand.Commands;
 /// template-based CSV sections. Output is written after all pipeline input has been processed.
 /// The command supports PowerShell confirmation semantics through ShouldProcess, including WhatIf and Confirm.
 /// </remarks>
-[Cmdlet(VerbsData.Export, "GalaxyCsv", SupportsShouldProcess = true)]
+[Cmdlet(VerbsData.Export, "GalaxyCsv", DefaultParameterSetName = PathParameterSet, SupportsShouldProcess = true)]
+[PublicAPI]
 public sealed class ExportGalaxyCsvCommand : PSCmdlet
 {
+    private const string PathParameterSet = "Path";
+    private const string LiteralPathParameterSet = "LiteralPath";
+
     /// <summary>
     /// Stores the accumulated Galaxy CSV schemas keyed by template name.
     /// </summary>
@@ -43,14 +48,14 @@ public sealed class ExportGalaxyCsvCommand : PSCmdlet
     /// <remarks>
     /// Relative paths are resolved against the current PowerShell location, and wildcard characters are not accepted.
     /// </remarks>
-    [Parameter(Position = 0, ParameterSetName = "Path")]
+    [Parameter(Position = 0, ParameterSetName = PathParameterSet, Mandatory = true)]
     [ValidateNotNullOrEmpty]
     public string? Path { get; set; }
 
     /// <summary>
     /// Gets or sets the literal output file path used for exporting Galaxy CSV data without wildcard interpretation.
     /// </summary>
-    [Parameter(Position = 0, ParameterSetName = "LiteralPath")]
+    [Parameter(Position = 0, ParameterSetName = LiteralPathParameterSet, Mandatory = true)]
     [ValidateNotNullOrEmpty]
     public string? LiteralPath { get; set; }
 
