@@ -84,8 +84,6 @@ public class GalaxySchema(string template)
 
             writer.EndRecord();
         }
-
-        writer.EndRecord();
     }
 
     /// <summary>

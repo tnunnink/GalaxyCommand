@@ -19,6 +19,8 @@
     <ItemGroup>
         <Using Include="NUnit.Framework"/>
         <ProjectReference Include="../../src/GalaxyCommand.csproj"/>
+        <PackageReference Include="CsvHelper" Version="34.1.0" ExcludeAssets="compile;runtime" GeneratePathProperty="true"/>
+        <Reference Include="CsvHelper" HintPath="$(PkgCsvHelper)/lib/netstandard2.0/CsvHelper.dll"/>
         <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.6.11"/>
     </ItemGroup>
 

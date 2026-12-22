@@ -21,7 +21,7 @@ internal static class PSObjectExtensions
     /// <exception cref="InvalidDataException">Thrown when the specified property value is null.</exception>
     internal static string GetRequiredPropertyValue(this PSObject pso, string name)
     {
-        var value = pso.Properties[name].Value?.ToString();
+        var value = pso.Properties[name]?.Value?.ToString();
 
         if (value is null || string.IsNullOrWhiteSpace(value))
             throw new InvalidDataException($"Property name '{name}' is required.");

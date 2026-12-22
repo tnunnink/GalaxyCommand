@@ -46,5 +46,5 @@ internal static class GalaxyStrings
     /// <see langword="true" /> if the specified name matches a reserved field name
     /// using case-insensitive ordinal comparison; otherwise, <see langword="false" />.
     /// </returns>
-    internal static bool IsReserved(string name) => ReservedNames().Contains(name);
+    internal static bool IsReserved(string name) => name.StartsWith(":", StringComparison.Ordinal) || ReservedNames().Contains(name);
 }
