@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../tests/GalaxyCommand.Tests/GalaxyCommand.Tests.csproj" />
+  <Project Path="GalaxyCommand.csproj" />
+</Solution>
