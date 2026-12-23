@@ -149,7 +149,7 @@ public sealed class ImportGalaxyCsvCommand : PSCmdlet
             throw new InvalidDataException($"Expected {GalaxyStrings.Tag} as the first header.");
 
         var names = new string[csv.FieldCount];
-        names[0] = "TagName";
+        names[0] = GalaxyStrings.TagName;
         var seen = GalaxyStrings.ReservedNames();
 
         for (var i = 1; i < names.Length; i++)

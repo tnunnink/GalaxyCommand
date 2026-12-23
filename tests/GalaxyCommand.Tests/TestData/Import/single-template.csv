@@ -1,0 +1,4 @@
+:TEMPLATE=Pump
+:Tagname,Speed(MxInteger),A.InputSource,Description,Mode
+P-001,001,007,"Primary pump, north side",Run
+P-002,,,,Stop

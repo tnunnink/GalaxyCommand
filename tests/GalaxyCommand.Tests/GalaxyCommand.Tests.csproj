@@ -16,7 +16,7 @@
         <PackageReference Include="NUnit3TestAdapter" Version="5.0.0"/>
     </ItemGroup>
 
-    <ItemGroup>
+      <ItemGroup>
         <Using Include="NUnit.Framework"/>
         <ProjectReference Include="../../src/GalaxyCommand.csproj"/>
         <PackageReference Include="CsvHelper" Version="34.1.0" ExcludeAssets="compile;runtime" GeneratePathProperty="true"/>
@@ -24,7 +24,12 @@
         <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.6.11"/>
     </ItemGroup>
 
-    <!-- Use the netstandard CsvHelper binary shipped with the module, not the net10 asset. -->
+    <ItemGroup>
+        <None Update="Scripts\**\*.ps1" CopyToOutputDirectory="PreserveNewest"/>
+        <None Update="TestData\Import\**\*.csv" CopyToOutputDirectory="PreserveNewest"/>
+    </ItemGroup>
+
+  <!-- Use the netstandard CsvHelper binary shipped with the module, not the net10 asset. -->
     <Target Name="CopyModuleCsvHelper" AfterTargets="Build">
         <Copy SourceFiles="$(MSBuildProjectDirectory)/../../src/bin/$(Configuration)/netstandard2.0/CsvHelper.dll" DestinationFolder="$(TargetDir)"/>
     </Target>

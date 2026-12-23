@@ -1,0 +1,97 @@
+name: Build and publish GalaxyCommand
+
+on:
+  push:
+    branches:
+      - '**'
+    tags:
+      - 'v*'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test, package, and validate the module
+        shell: pwsh
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { '' }
+          ./build/Build-Module.ps1 -Tag $tag
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: galaxycommand-module
+          path: artifacts/GalaxyCommand-v*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  github-release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: galaxycommand-module
+          path: artifacts
+
+      - name: Create or update the GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Get-ChildItem -LiteralPath artifacts -Filter 'GalaxyCommand-v*.zip' -File | Select-Object -First 1
+          if ($null -eq $archive) { throw 'The packaged module ZIP was not downloaded.' }
+
+          gh release view $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --json tagName *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:GITHUB_REF_NAME $archive.FullName --clobber --repo $env:GITHUB_REPOSITORY
+          }
+          else {
+            gh release create $env:GITHUB_REF_NAME $archive.FullName --title $env:GITHUB_REF_NAME --generate-notes --verify-tag --repo $env:GITHUB_REPOSITORY
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'GitHub release creation or asset upload failed.' }
+
+  powershell-gallery:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: galaxycommand-module
+          path: artifacts
+
+      - name: Publish the versioned module package
+        shell: pwsh
+        env:
+          PSGALLERY_API_KEY: ${{ secrets.PSGALLERY_API_KEY }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:PSGALLERY_API_KEY)) {
+            throw 'Configure the PSGALLERY_API_KEY repository secret before publishing a release.'
+          }
+
+          $archive = Get-ChildItem -LiteralPath artifacts -Filter 'GalaxyCommand-v*.zip' -File | Select-Object -First 1
+          if ($null -eq $archive) { throw 'The packaged module ZIP was not downloaded.' }
+
+          $packageRoot = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString('N'))
+          Expand-Archive -LiteralPath $archive.FullName -DestinationPath $packageRoot
+          $moduleRoot = Join-Path $packageRoot 'GalaxyCommand'
+          $moduleManifest = Get-ChildItem -LiteralPath $moduleRoot -Filter 'GalaxyCommand.psd1' -File -Recurse | Select-Object -First 1
+          if ($null -eq $moduleManifest) { throw 'The package does not contain GalaxyCommand.psd1.' }
+
+          Publish-PSResource -Path $moduleManifest.DirectoryName -Repository PSGallery -ApiKey $env:PSGALLERY_API_KEY -ErrorAction Stop

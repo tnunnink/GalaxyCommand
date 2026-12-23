@@ -1,0 +1,7 @@
+:TEMPLATE=Pump
+:Tagname,Speed(MxInteger),Mode
+P-003,001,Run
+:TEMPLATE=Valve
+:Tagname,Enabled(Option),Mode(ChoiceGroup),Mode.Expression
+V-001,true,Auto,Ready
+V-002,false,Manual,Hold

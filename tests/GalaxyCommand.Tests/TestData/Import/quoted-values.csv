@@ -1,0 +1,5 @@
+:TEMPLATE=QuotedValues
+:Tagname,Description,Notes
+Q-001,"first, ""quoted"" line","first line
+:TEMPLATE=inside"
+Q-002,"ordinary value","plain text"

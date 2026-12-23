@@ -1,0 +1,3 @@
+:TEMPLATE=Pump
+:Tagname,Speed,speed(MxInteger)
+P-001,1,2
